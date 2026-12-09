@@ -51,6 +51,7 @@ on:
       - 'uv.lock'
       - '.github/workflows/uv-lockfile-check.yml'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
     paths:
       - 'pyproject.toml'
@@ -66,6 +67,7 @@ concurrency:
 
 jobs:
   check:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: uv lock --check
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -2,7 +2,7 @@ name: Supply Chain Audit
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '**/*.py'
       - '**/*.pth'
@@ -25,8 +25,13 @@ permissions:
 # yourself adding WARNING-tier patterns here again, make a separate
 # advisory-only workflow instead.
 
+concurrency:
+  group: supply-chain-audit-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   scan:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: Scan PR for critical supply chain risks
     runs-on: ubuntu-latest
     steps:

@@ -16,6 +16,7 @@ on:
       - "docs/**"
       - "website/**"
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
     paths-ignore:
       - "**/*.md"
@@ -27,11 +28,12 @@ permissions:
   pull-requests: write # needed to post/update PR comments
 
 concurrency:
-  group: lint-${{ github.ref }}
-  cancel-in-progress: true
+  group: lint-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   lint-diff:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: ruff + ty diff
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -156,6 +158,7 @@ jobs:
 
 
   ruff-blocking:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     # Enforce the rules in pyproject.toml [tool.ruff.lint.select]. Currently
     # PLW1514 (unspecified-encoding) — catches bare ``open()`` /
     # ``read_text()`` / ``write_text()`` calls that default to locale
@@ -182,6 +185,7 @@ jobs:
           ruff check .
 
   windows-footguns:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     # Static guardrails on Windows-unsafe Python primitives — os.kill(pid, 0),
     # os.killpg, os.setsid, signal.SIGKILL without getattr fallback,
     # shebang scripts via subprocess, bare open() without encoding=, etc.
